@@ -1,9 +1,12 @@
+"""Модуль с декораторами для логирования, подсчёта вызовов и повтора операций."""
+
 import functools
 from typing import Any, Callable
 
-def log_calls(func: Callable[..., Any]) -> Callable[..., Any]: # декоратор, который принимает функцию
-    @functools.wraps(func) # копируем метаданные __name__ и __doc__ в wrapper, чтобы не потерялось имя
-    def wrapper(*args, **kwargs): # в обертку передаем args(обращение как в кортеже) и kwargs(обращение как в словаре)
+def log_calls(func: Callable[..., Any]) -> Callable[..., Any]: 
+    """Логирует имя вызываемой функции, её аргументы и возвращаемый результат."""
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
         print(f"[LOG] Вызов '{func.__name__}' с аргументами {args}")
         result = func(*args, **kwargs)
         print(f"[LOG] Результат: {result}")
@@ -11,7 +14,8 @@ def log_calls(func: Callable[..., Any]) -> Callable[..., Any]: # декорат�
     return wrapper
 
 
-def count_calls(func: Callable[..., Any]) -> Callable[..., Any]: # счётчик вызовов функции
+def count_calls(func: Callable[..., Any]) -> Callable[..., Any]:
+    """Подсчитывает количество вызовов декорируемой функции в атрибуте call_count."""
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         wrapper.call_count += 1
@@ -20,7 +24,8 @@ def count_calls(func: Callable[..., Any]) -> Callable[..., Any]: # счётчи�
     return wrapper
 
 
-def retry(times: int = 3) -> Callable[[Callable[..., Any]], Callable[..., Any]]: # пытаемся выполнить программу 3 раза, возвращаем обертку
+def retry(times: int = 3) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Повторяет вызов функции при возникновении исключения указанное число раз."""
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
