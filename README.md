@@ -16,35 +16,117 @@
 
 ## Структура проекта
 
-```text
-recipe-cli/
-├── README.md
-├── LICENSE
-├── requirements.txt
-├── .gitignore
-├── main.py
-├── data/
-│   └── input.txt
-├── examples/
-│   └── demo_usage.sh
-├── src/
-│   └── recipecli/
-│       ├── __init__.py
-│       ├── factories/
-│       │   ├── __init__.py
-│       │   └── operations.py
-│       ├── decorators/
-│       │   ├── __init__.py
-│       │   └── tools.py
-│       ├── analyzers/
-│       │   ├── __init__.py
-│       │   └── recipe.py
-│       └── pipeline/
-│           ├── __init__.py
-│           └── processor.py
-└── tests/
-    ├── __init__.py
-    ├── test_factories.py
-    ├── test_decorators.py
-    ├── test_analyzers.py
-    └── test_pipeline.py
+    recipe-cli/
+    ├── README.md
+    ├── LICENSE
+    ├── requirements.txt
+    ├── .gitignore
+    ├── main.py
+    ├── data/
+    │   └── input.txt
+    ├── examples/
+    │   └── demo_usage.sh
+    ├── src/
+    │   └── recipecli/
+    │       ├── __init__.py
+    │       ├── factories/
+    │       │   ├── __init__.py
+    │       │   └── operations.py
+    │       ├── decorators/
+    │       │   ├── __init__.py
+    │       │   └── tools.py
+    │       ├── analyzers/
+    │       │   ├── __init__.py
+    │       │   └── recipe.py
+    │       └── pipeline/
+    │           ├── __init__.py
+    │           └── processor.py
+    └── tests/
+        ├── __init__.py
+        ├── test_factories.py
+        ├── test_decorators.py
+        ├── test_analyzers.py
+        └── test_pipeline.py
+
+## Установка и требования
+
+* Требуется **Python 3.10+** (внешние зависимости не используются).
+* Клонирование репозитория и переход в директорию проекта:
+
+    ```bash
+    git clone https://github.com/MLR2007-ml/recipe-cli.git
+    cd recipe-cli
+    ```
+
+## Примеры запуска
+
+    # 1. Вывод справки
+    python main.py --help
+
+    # 2. Обработка конвейером с нарезкой, маринадом, обжаркой и подробным выводом
+    python main.py -i data/input.txt -o data/output.txt --slice-thickness 2.5 --marinade teriyaki --heat-temp 180 -v
+
+    # 3. Анализ рецепта с выводом истории операций
+    python main.py -i data/input.txt --mode analyze --slice-thickness 5.0 --marinade soy
+
+    # 4. Сводная статистика по ингредиентам
+    python main.py -i data/input.txt --mode stats
+
+## Формат входного файла
+
+Входной файл `data/input.txt` содержит по одному ингредиенту на строку в кодировке UTF-8:
+
+    курица
+    перец
+    лук
+    чеснок
+    морковь
+
+## Таблица аргументов CLI
+
+| Аргумент | Короткий | Тип | Обязательный | По умолчанию | Описание |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| `--input` | `-i` | `str` | Да | — | Путь к входному `.txt` файлу со списком ингредиентов |
+| `--output` | `-o` | `str` | Нет | `data/output.txt` | Путь к выходному файлу (для режима `process`) |
+| `--mode` | `-m` | `str` | Нет | `process` | Режим работы: `process`, `analyze` или `stats` |
+| `--verbose` | `-v` | флаг | Нет | `False` | Подробный вывод шагов через декоратор `@log_calls` |
+| `--slice-thickness` | — | `float` | Нет | `None` | Толщина нарезки ингредиентов в миллиметрах |
+| `--marinade` | — | `str` | Нет | `None` | Название соуса для маринования |
+| `--heat-temp` | — | `int` | Нет | `None` | Температура обжарки в градусах Цельсия |
+
+### Показатели режима `stats`
+
+1. Общее количество ингредиентов в файле.
+2. Количество уникальных ингредиентов.
+3. Самый короткий ингредиент по числу символов.
+4. Самый длинный ингредиент по числу символов.
+
+## Запуск тестов
+
+    python -m unittest discover tests -v
+
+## Отчёт по проверке
+
+### Негативные сценарии и коды выхода
+
+| Сценарий | Команда | Код выхода |
+| :--- | :--- | :---: |
+| Успешный запуск | `python main.py -i data/input.txt --slice-thickness 2.5` | `0` |
+| Файл не существует | `python main.py -i data/missing.txt` | `1` |
+| Указана папка вместо файла | `python main.py -i data/` | `1` |
+| Пустой входной файл | `python main.py -i data/empty.txt` (предупреждение) | `0` |
+| Битая кодировка файла | `python main.py -i data/broken.txt` | `3` |
+
+### Пример журнала `data/app.log`
+
+    [2026-11-30 21:05:12] [INFO] Запуск утилиты v1.0.0
+    [2026-11-30 21:05:12] [INFO] Аргументы: input=data/input.txt, output=data/output.txt, mode=process
+    [2026-11-30 21:05:12] [INFO] Загружен файл data\input.txt (5 строк)
+    [2026-11-30 21:05:12] [INFO] Операция slicer: элементов 5
+    [2026-11-30 21:05:12] [INFO] Операция marinator: элементов 5
+    [2026-11-30 21:05:12] [INFO] Сохранено в data\output.txt (5 строк)
+    [2026-11-30 21:05:12] [INFO] Завершение работы
+
+## Автор
+
+Михайлов Лев Романович, группа ИТ-7
