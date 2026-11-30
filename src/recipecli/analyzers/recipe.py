@@ -1,16 +1,18 @@
+"""Модуль с классом Recipe для анализа и истории операций над блюдом."""
 from typing import Callable
 
 class Recipe:
+    """Хранит список ингредиентов и историю применённых к ним операций."""
     def __init__(self, ingredients: list[str]) -> None:
-        self._ingredients = list(ingredients) # список продуктов
+        self._ingredients = list(ingredients)
         self._history = []
 
     def __call__(self, operation: Callable[[list[str]], list[str]]) -> None:
         self._ingredients = operation(self._ingredients)
-        self._history.append(operation.__name__) # исполнение функции и запись ее имени
+        self._history.append(operation.__name__)
 
     def __len__(self) -> int:
-        return len(self._ingredients) # кол-во ингредиентов
+        return len(self._ingredients)
 
     def __str__(self) -> str:
         first_three = ", ".join(self._ingredients[:3])
@@ -18,7 +20,9 @@ class Recipe:
 
     @property
     def ingredients(self) -> list[str]:
-        return list(self._ingredients) # копия списка ингредиентов
+        """Возвращает копию текущего списка ингредиентов."""
+        return list(self._ingredients) 
 
     def history(self) -> list[str]:
-        return self._history # список всех операций, проделанных над блюдом
+        """Возвращает список названий всех применённых операций."""
+        return self._history
