@@ -1,6 +1,6 @@
 import argparse
 import sys
-from datetime import datetime
+import logging # для логирования
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
@@ -8,13 +8,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from recipecli import CookingPipeline, Recipe, __version__
 from recipecli.decorators import log_calls
 from recipecli.factories import create_heater, create_marinator, create_slicer
+from recipecli.logger import setup_logging # для настройки логирования
 
-def write_log(level: str, text: str) -> None:
+logger = logging.getLogger("recipecli") # создаем логгер recipecli
+
+"""def write_log(level: str, text: str) -> None:
     log_path = Path("data/app.log")
     log_path.parent.mkdir(parents=True, exist_ok=True)
     time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with log_path.open("a", encoding="utf-8") as f:
-        f.write(f"[{time_str}] [{level}] {text}\n")
+        f.write(f"[{time_str}] [{level}] {text}\n")"""
+# ↑ по сути удаляем, так как теперь используем логгер
 
 
 def parse_args() -> argparse.Namespace:
@@ -52,21 +56,19 @@ def get_operations(args: argparse.Namespace) -> list:
     if args.heat_temp is not None:
         ops.append(create_heater(args.heat_temp))
 
-    if args.verbose:
-        ops = [log_calls(op) for op in ops]
+    ops = [log_calls(op) for op in ops]
     return ops
 
 
 def mode_process(items: list[str], ops: list) -> list[str]:
     if not ops:
-        print("Предупреждение: фильтры не заданы, возвращаю исходный список")
-        write_log("WARNING", "Фильтры не заданы")
+        logger.warning("Фильтры не заданы, возвращаю исходный список")
         return items
 
     current = items
     for op in ops:
         current = CookingPipeline([op]).process(current)
-        write_log("INFO", f"Операция {op.__name__}: элементов {len(current)}")
+        logger.info(f"Операция {op.__name__}: элементов {len(current)}")
     return current
 
 
@@ -74,25 +76,26 @@ def mode_analyze(items: list[str], ops: list) -> None:
     dish = Recipe(items)
     for op in ops:
         dish(op)
-        write_log("INFO", f"Анализ: применена операция {op.__name__}")
-    print(dish)
-    print("Всего:", len(dish))
-    print("История:", dish.history())
+        logger.info(f"Анализ: применена операция {op.__name__}")
+    logger.info(str(dish))
+    logger.info(f"Всего: {len(dish)}")
+    logger.info(f"История: {dish.history()}")
 
 
 def mode_stats(items: list[str]) -> None:
-    print("Всего ингредиентов:", len(items))
-    print("Уникальных:", len(set(items)))
+    logger.info(f"Всего ингредиентов: {len(items)}")
+    logger.info(f"Уникальных: {len(set(items))}")
+
     if items:
-        print("Самый короткий:", min(items, key=len))
-        print("Самый длинный:", max(items, key=len))
-    write_log("INFO", f"Статистика: всего {len(items)}, уникальных {len(set(items))}")
+        logger.info(f"Самый короткий: {min(items, key=len)}")
+        logger.info(f"Самый длинный: {max(items, key=len)}")
 
 
 def main() -> int:
     args = parse_args()
-    write_log("INFO", f"Запуск утилиты v{__version__}")
-    write_log("INFO", f"Аргументы: input={args.input}, output={args.output}, mode={args.mode}")
+    setup_logging("data/app.log", args.verbose) # настраиваем логгер с указанием файла
+    logger.info(f"Запуск утилиты v{__version__}")
+    logger.info(f"Аргументы: input={args.input}, output={args.output}, mode={args.mode}")
 
     in_path = Path(args.input)
     out_path = Path(args.output)
@@ -100,20 +103,17 @@ def main() -> int:
     try:
         items = load_data(in_path)
     except (FileNotFoundError, IsADirectoryError, PermissionError) as e:
-        print("Ошибка:", e)
-        write_log("ERROR", str(e))
+        logger.error(str(e))
         return 1
     except UnicodeDecodeError:
         msg = f"Битый формат или неверная кодировка файла: {in_path}"
-        print("Ошибка:", msg)
-        write_log("ERROR", msg)
+        logger.error(msg)
         return 3
 
     if not items:
-        print("Предупреждение: файл пустой")
-        write_log("WARNING", f"Файл пустой: {in_path}")
+        logger.warning(f"Файл пустой: {in_path}")
     else:
-        write_log("INFO", f"Загружен файл {in_path} ({len(items)} строк)")
+        logger.info(f"Загружен файл {in_path} ({len(items)} строк)")
 
     ops = get_operations(args)
 
@@ -123,11 +123,9 @@ def main() -> int:
             save_data(out_path, result)
         except PermissionError:
             msg = f"Нет прав на запись: {out_path}"
-            print("Ошибка:", msg)
-            write_log("ERROR", msg)
+            logger.error(msg)
             return 2
-        write_log("INFO", f"Сохранено в {out_path} ({len(result)} строк)")
-        print("Готово! Результат в", out_path)
+        logger.info(f"Сохранено в {out_path} ({len(result)} строк)")
 
     elif args.mode == "analyze":
         mode_analyze(items, ops)
@@ -135,7 +133,7 @@ def main() -> int:
     elif args.mode == "stats":
         mode_stats(items)
 
-    write_log("INFO", "Завершение работы")
+    logger.info("Завершение работы")
     return 0
 
 

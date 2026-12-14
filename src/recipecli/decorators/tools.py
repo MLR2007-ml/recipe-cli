@@ -1,15 +1,17 @@
 """Модуль с декораторами для логирования, подсчёта вызовов и повтора операций."""
 
+import logging
 import functools
 from typing import Any, Callable
+logger = logging.getLogger("recipecli")
 
 def log_calls(func: Callable[..., Any]) -> Callable[..., Any]: 
     """Логирует имя вызываемой функции, её аргументы и возвращаемый результат."""
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
-        print(f"[LOG] Вызов '{func.__name__}' с аргументами {args}")
+        logger.debug(f"Вызов '{func.__name__}' с аргументами {args}") # меняем на логгер
         result = func(*args, **kwargs)
-        print(f"[LOG] Результат: {result}")
+        logger.debug(f"Результат: {result}") # меняем на логгер
         return result
     return wrapper
 
