@@ -18,17 +18,25 @@
 
     recipe-cli/
     ├── README.md
+    ├── REPORT_DEBUGGING.md
+    ├── REPORT_PROFILING.md
     ├── LICENSE
     ├── requirements.txt
     ├── .gitignore
     ├── main.py
+    ├── benchmark.py
+    ├── profile_lines.py
     ├── data/
     │   └── input.txt
+    ├── debugging/
+    │   ├── __init__.py
+    │   └── closure_3.py
     ├── examples/
     │   └── demo_usage.sh
     ├── src/
     │   └── recipecli/
     │       ├── __init__.py
+    │       ├── logger.py
     │       ├── factories/
     │       │   ├── __init__.py
     │       │   └── operations.py
@@ -46,17 +54,23 @@
         ├── test_factories.py
         ├── test_decorators.py
         ├── test_analyzers.py
-        └── test_pipeline.py
+        ├── test_pipeline.py
+        └── test_debugging.py
 
 ## Установка и требования
 
-* Требуется **Python 3.10+** (внешние зависимости не используются).
+* Требуется **Python 3.10+**.
+* Основная программа использует стандартную библиотеку Python.
+* Для дополнительного построчного профилирования используется line_profiler.
 * Клонирование репозитория и переход в директорию проекта:
 
     ```bash
     git clone https://github.com/MLR2007-ml/recipe-cli.git
     cd recipe-cli
     ```
+* Установка зависимости для профилирования:
+
+    python -m pip install -r requirements.txt
 
 ## Примеры запуска
 
@@ -89,7 +103,7 @@
 | `--input` | `-i` | `str` | Да | — | Путь к входному `.txt` файлу со списком ингредиентов |
 | `--output` | `-o` | `str` | Нет | `data/output.txt` | Путь к выходному файлу (для режима `process`) |
 | `--mode` | `-m` | `str` | Нет | `process` | Режим работы: `process`, `analyze` или `stats` |
-| `--verbose` | `-v` | флаг | Нет | `False` | Подробный вывод шагов через декоратор `@log_calls` |
+| `--verbose` | `-v` | флаг | Нет | `False` | Включает вывод DEBUG-сообщений в консоль |
 | `--slice-thickness` | — | `float` | Нет | `None` | Толщина нарезки ингредиентов в миллиметрах |
 | `--marinade` | — | `str` | Нет | `None` | Название соуса для маринования |
 | `--heat-temp` | — | `int` | Нет | `None` | Температура обжарки в градусах Цельсия |
@@ -126,6 +140,88 @@
     [2026-11-30 21:05:12] [INFO] Операция marinator: элементов 5
     [2026-11-30 21:05:12] [INFO] Сохранено в data\output.txt (5 строк)
     [2026-11-30 21:05:12] [INFO] Завершение работы
+
+## Логирование
+
+В лабораторной работе №11 вывод через print() заменён на стандартный модуль logging.
+
+Настройка логирования выполняется в файле `src/recipecli/logger.py` с помощью функции `setup_logging()`.
+
+Используемые уровни логирования:
+
+| Уровень | Назначение |
+|---|---|
+| DEBUG | Аргументы функций, результаты и этапы обработки |
+| INFO | Основная информация о работе программы |
+| WARNING | Предупреждения |
+| ERROR | Ошибки выполнения программы |
+
+Без флага `--verbose` в консоли отображаются сообщения INFO и выше. При использовании `--verbose` дополнительно отображаются DEBUG-сообщения.
+
+Запуск без подробного вывода:
+
+    python main.py -i data/input.txt --slice-thickness 2.5
+
+Запуск с подробным выводом:
+
+    python main.py -i data/input.txt --slice-thickness 2.5 -v
+
+Все сообщения записываются в файл `data/app.log` в режиме дозаписи.
+
+Для настройки логирования используется `dictConfig()`. Также реализована автоматическая ротация логов через `RotatingFileHandler`: максимальный размер файла составляет 1 МиБ, сохраняются три резервные копии.
+
+## Отладка
+
+В предоставленном скрипте варианта Closure_3 найдены и исправлены семь ошибок.
+
+Для поиска ошибок использовался отладчик Visual Studio Code.
+
+Порядок запуска отладчика:
+
+1. Открыть файл `debugging/closure_3.py`.
+2. Установить точку останова клавишей F9.
+3. Запустить отладку клавишей F5.
+4. Выполнять код пошагово клавишами F10 и F11.
+5. Просматривать значения переменных в Variables и Debug Console.
+
+Запуск исправленного скрипта:
+
+    python debugging/closure_3.py
+
+Проверка исправленных ошибок через автотесты:
+
+    python -m unittest tests.test_debugging -v
+
+Всего в проекте 15 успешно пройденных автотестов.
+
+Подробные результаты: [REPORT_DEBUGGING.md](REPORT_DEBUGGING.md).
+
+## Профилирование
+
+Для измерения производительности использовались cProfile, timeit и line_profiler.
+
+Профилирование через cProfile:
+
+    python -m cProfile -s cumulative main.py -i data/input.txt --mode process --slice-thickness 2.5 --marinade soy --heat-temp 180
+
+Профилирование через timeit:
+
+    python benchmark.py
+
+Построчное профилирование через line_profiler:
+
+    python -m pip install line_profiler
+    python profile_lines.py
+
+Результаты измерений:
+
+| Режим | Время выполнения |
+|---|---:|
+| process | 0.081 сек. |
+| analyze | 0.079 сек. |
+| stats | 0.078 сек. |
+
+Подробные результаты и рекомендации по оптимизации представлены в файле [REPORT_PROFILING.md](REPORT_PROFILING.md).
 
 ## Автор
 
