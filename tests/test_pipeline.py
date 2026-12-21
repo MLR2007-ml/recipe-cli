@@ -1,25 +1,58 @@
 import sys
-import unittest
 from pathlib import Path
+import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from recipecli.factories import create_heater, create_slicer
 from recipecli.pipeline import CookingPipeline
+from recipecli.factories import (
+    create_slicer,
+    create_marinator,
+    create_heater,
+)
 
 
-class TestCookingPipeline(unittest.TestCase):
-    def test_process(self) -> None:
-        ops = [create_slicer(3.0), create_heater(200)]
-        pipeline = CookingPipeline(ops)
-        self.assertEqual(pipeline.process(["перец"]), ["перец_sliced_3.0mm_heated_200C"])
-
-    def test_len_and_iter(self) -> None:
-        ops = [create_slicer(3.0), create_heater(200)]
-        pipeline = CookingPipeline(ops)
-        self.assertEqual(len(pipeline), 2)
-        self.assertEqual(len(list(pipeline)), 2)
+@pytest.fixture
+def pipeline():
+    return CookingPipeline([
+        create_slicer(2),
+        create_marinator("soy"),
+        create_heater(180)
+    ])
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_process(pipeline):
+    assert pipeline.process(["chicken"]) == [
+        "chicken_sliced_2mm_in_soy_heated_180C"
+    ]
+
+
+def test_len(pipeline):
+    assert len(pipeline) == 3
+
+
+def test_iter(pipeline):
+    names = []
+
+    for operation in pipeline:
+        names.append(operation.__name__)
+
+    assert names == ["slicer", "marinator", "heater"]
+
+
+def test_empty_pipeline():
+    pipeline = CookingPipeline([])
+
+    assert pipeline.process(["chicken"]) == ["chicken"]
+
+
+def test_empty_ingredients(pipeline):
+    assert pipeline.process([]) == []
+
+
+def test_original_ingredients(pipeline):
+    ingredients = ["chicken", "onion"]
+
+    pipeline.process(ingredients)
+
+    assert ingredients == ["chicken", "onion"]

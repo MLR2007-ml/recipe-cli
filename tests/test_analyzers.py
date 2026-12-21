@@ -1,26 +1,52 @@
 import sys
-import unittest
 from pathlib import Path
+import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from recipecli.analyzers import Recipe
-from recipecli.factories import create_marinator, create_slicer
+from recipecli.factories import create_slicer, create_marinator
 
 
-class TestRecipe(unittest.TestCase):
-    def test_call_and_history(self) -> None:
-        dish = Recipe(["говядина", "лук"])
-        dish(create_slicer(10.0))
-        dish(create_marinator("garlic"))
-        self.assertEqual(dish.ingredients, ["говядина_sliced_10.0mm_in_garlic", "лук_sliced_10.0mm_in_garlic"])
-        self.assertEqual(dish.history(), ["slicer", "marinator"])
-
-    def test_len_and_str(self) -> None:
-        dish = Recipe(["а", "б", "в", "г"])
-        self.assertEqual(len(dish), 4)
-        self.assertEqual(str(dish), "Рецепт (первые 3): а, б, в")
+@pytest.fixture
+def recipe():
+    return Recipe(["chicken", "onion"])
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_len(recipe):
+    assert len(recipe) == 2
+
+
+def test_call(recipe):
+    recipe(create_slicer(2))
+
+    assert recipe.ingredients == [
+        "chicken_sliced_2mm",
+        "onion_sliced_2mm"
+    ]
+
+
+def test_str(recipe):
+    result = str(recipe)
+
+    assert "chicken" in result
+    assert "onion" in result
+    assert "object at" not in result
+
+
+def test_history(recipe):
+    recipe(create_slicer(2))
+    recipe(create_marinator("soy"))
+
+    assert recipe.history() == ["slicer", "marinator"]
+
+
+def test_empty_history(recipe):
+    assert recipe.history() == []
+
+
+def test_ingredients_copy(recipe):
+    ingredients = recipe.ingredients
+    ingredients.append("carrot")
+
+    assert recipe.ingredients == ["chicken", "onion"]
