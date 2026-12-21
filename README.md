@@ -1,4 +1,5 @@
 # recipe-cli
+![Tests](https://github.com/MLR2007-ml/recipe-cli/actions/workflows/tests.yml/badge.svg)
 
 Консольная утилита для последовательной кулинарной обработки и анализа списка ингредиентов, разработанная на базе модульного пакета `recipecli`.
 
